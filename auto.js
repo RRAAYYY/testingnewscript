@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         JKT48 Auto Purchase Assistant - Time Range Grouping
 // @namespace    http://tampermonkey.net/
-// @version      31.0
-// @description  按时间范围分组会话，显示正确的时间，按Lane排序，OEXT 180k, OEXH 50k，搜索只显示匹配成员
+// @version      32.0
+// @description  按时间范围分组会话，显示正确的时间，按Lane排序，OEXT 180k, OEXH 50k，搜索只显示匹配成员，保存最小化状态
 // @author       You
 // @match        https://jkt48.com/*
 // @grant        GM_addStyle
@@ -50,6 +50,11 @@
     let isProcessing = false;
     let isLoading = false;
     let expandedGroups = new Set();
+    let isMinimized = false; // Track minimized state
+
+    // Load saved minimized state
+    const savedMinimizedState = GM_getValue('panelMinimized', false);
+    isMinimized = savedMinimizedState;
 
     // Convert raw session number to display number (110 -> 1, 211 -> 2, 312 -> 3, etc.)
     function getDisplaySessionNumber(rawNumber) {
@@ -596,6 +601,21 @@
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+
+    // ==================== MINIMIZE FUNCTION ====================
+    function toggleMinimize() {
+        const panel = document.getElementById('jkt48-panel');
+        const toggleBtn = document.getElementById('toggle-panel');
+        if (panel) {
+            panel.classList.toggle('minimized');
+            isMinimized = panel.classList.contains('minimized');
+            if (toggleBtn) {
+                toggleBtn.textContent = isMinimized ? '+' : '−';
+            }
+            // Save minimized state to storage
+            GM_setValue('panelMinimized', isMinimized);
+        }
     }
 
     // ==================== GET AUTH TOKEN ====================
@@ -1528,18 +1548,6 @@
         calculateTotal();
     }
 
-    // ==================== MINIMIZE FUNCTION ====================
-    function toggleMinimize() {
-        const panel = document.getElementById('jkt48-panel');
-        const toggleBtn = document.getElementById('toggle-panel');
-        if (panel) {
-            panel.classList.toggle('minimized');
-            if (toggleBtn) {
-                toggleBtn.textContent = panel.classList.contains('minimized') ? '+' : '−';
-            }
-        }
-    }
-
     // ==================== GLOBAL LISTENER REGISTRATION ====================
     function registerGlobalListeners() {
         window.addEventListener('load', () => {
@@ -1575,8 +1583,8 @@
         panel.id = 'jkt48-panel';
         panel.innerHTML = `
             <div class="jkt48-panel-header" id="panel-header">
-                <div class="jkt48-panel-title">🎯 JKT48 Auto Purchase <span class="jkt48-badge">v31</span></div>
-                <button class="jkt48-panel-toggle" id="toggle-panel">−</button>
+                <div class="jkt48-panel-title">🎯 JKT48 Auto Purchase <span class="jkt48-badge">v32</span></div>
+                <button class="jkt48-panel-toggle" id="toggle-panel">${isMinimized ? '+' : '−'}</button>
             </div>
             <div class="jkt48-panel-content">
                 <div class="jkt48-input-section">
@@ -1644,6 +1652,11 @@
         `;
 
         document.body.appendChild(panel);
+
+        // Apply saved minimized state
+        if (isMinimized) {
+            panel.classList.add('minimized');
+        }
 
         if (CONFIG.saveSelections) {
             const saved = GM_getValue('selectedSessions', {});
@@ -1759,7 +1772,7 @@
         } else {
             createPanel();
         }
-        console.log('JKT48 Auto Purchase Assistant v31.0 loaded - Search only shows matching members');
+        console.log('JKT48 Auto Purchase Assistant v32.0 loaded - Saves minimized state across refreshes');
     }
 
     init();
